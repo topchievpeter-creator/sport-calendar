@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Спорткалендарь 2026</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0a0f;--card:#111118;--border:rgba(255,255,255,0.08);--text:#e8e8f0;--muted:#6b6b80;--accent:#5b5ef4;--time:#7b9cff}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow-x:hidden}
+  body{background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;font-size:14px}
+
+  /* HERO */
+  .hero{background:radial-gradient(ellipse at 30% 60%,#1a1a6e 0%,#0d0d3a 50%,#0a0a0f 100%);padding:36px 20px 28px;text-align:center;position:relative;overflow:hidden}
+  .hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E");pointer-events:none}
+  .hero-label{font-size:10px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+  .hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(44px,12vw,72px);line-height:.92;background:linear-gradient(90deg,#a855f7,#6366f1,#22d3ee,#4ade80,#facc15,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .hero-year{font-family:'Bebas Neue',sans-serif;font-size:clamp(56px,16vw,90px);line-height:1;color:#7b9cff;display:block;margin-top:2px}
+  .hero-sub{color:var(--muted);font-size:12px;margin-top:12px;line-height:1.6}
+
+  /* SETUP PANEL (первый запуск) */
+  .setup{background:rgba(91,94,244,0.08);border:1px solid rgba(91,94,244,0.28);border-radius:14px;margin:14px;padding:16px}
+  .setup h3{font-size:14px;font-weight:700;margin-bottom:8px}
+  .setup p{color:var(--muted);font-size:12px;line-height:1.7;margin-bottom:12px}
+  .setup a{color:var(--accent);text-decoration:none}
+  .setup code{background:rgba(255,255,255,0.06);border-radius:5px;padding:2px 6px;font-size:11px;color:#ccc}
+  .url-row{display:flex;gap:8px;margin-bottom:8px}
+  .url-input{flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-family:'Manrope',sans-serif;font-size:12px;outline:none;min-width:0}
+  .url-input:focus{border-color:var(--accent)}
+  .url-input::placeholder{color:var(--muted)}
+
+  /* BUTTONS */
+  .btn{background:var(--accent);border:none;color:#fff;border-radius:9px;padding:10px 16px;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;transition:opacity .2s}
+  .btn:active{opacity:.7} .btn:disabled{opacity:.4;cursor:default}
+  .btn-sm{padding:7px 12px;font-size:12px}
+  .btn-ghost{background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--muted)}
+
+  /* STATUS */
+  .status-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;background:rgba(255,255,255,0.025);border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
+  .s-left{display:flex;align-items:center;gap:7px;flex:1;min-width:0}
+  .s-left span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sdot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+  .sdot.loading{background:#facc15;animation:blink 1s infinite}
+  .sdot.ok{background:#4ade80} .sdot.error{background:#ef4444}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* PROGRESS */
+  .prog{height:2px;overflow:hidden}
+  .prog-bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#a855f7)}
+  .prog-bar.run{animation:prun 1.8s ease-in-out infinite}
+  @keyframes prun{0%{width:0;margin-left:0}60%{width:75%;margin-left:15%}100%{width:0;margin-left:100%}}
+
+  /* FILTERS */
+  .filters{background:var(--bg);padding:12px 14px 0;position:sticky;top:0;z-index:50;border-bottom:1px solid var(--border)}
+  .frow{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px}
+  .fbtn{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:100px;padding:5px 13px;font-family:'Manrope',sans-serif;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s}
+  .fbtn:active{opacity:.7}
+  .fbtn.active{background:var(--text);border-color:var(--text);color:var(--bg);font-weight:700}
+  .fbtn.mth.active{background:transparent;border-color:var(--accent);color:var(--accent)}
+
+  /* CONTENT */
+  .content{padding:20px 14px 100px}
+  .m-section{margin-bottom:36px}
+  .m-hdr{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+  .m-num{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.1em}
+  .m-name{font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--text);line-height:1}
+  .m-cnt{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap}
+  .m-line{flex:1;height:1px;background:var(--border)}
+
+  /* CARD */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+  .card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;gap:8px;flex-wrap:wrap}
+  .sbadge{display:inline-flex;align-items:center;gap:4px;border-radius:100px;padding:3px 9px;font-size:11px;font-weight:700;border:1px solid}
+  .tbadge{border-radius:5px;padding:2px 7px;font-size:10px;font-weight:700;font-family:'Bebas Neue',sans-serif;letter-spacing:.07em;border:1px solid}
+  .sport-tennis{color:#c8a44a;border-color:#c8a44a33;background:#c8a44a0d}
+  .sport-football{color:#22c55e;border-color:#22c55e33;background:#22c55e0d}
+  .sport-hockey{color:#38bdf8;border-color:#38bdf833;background:#38bdf80d}
+  .sport-basket{color:#f97316;border-color:#f9731633;background:#f973160d}
+  .sport-mma{color:#ef4444;border-color:#ef444433;background:#ef44440d}
+  .sport-f1{color:#f43f5e;border-color:#f43f5e33;background:#f43f5e0d}
+  .type-gs{color:#c8a44a;border-color:#c8a44a44} .type-ppv{color:#ef4444;border-color:#ef444444}
+  .type-wc{color:#22c55e;border-color:#22c55e44} .type-champ{color:#38bdf8;border-color:#38bdf844}
+  .type-final{color:#a855f7;border-color:#a855f744} .type-gp{color:#f43f5e;border-color:#f43f5e44}
+  .type-league{color:#6366f1;border-color:#6366f144} .type-tour{color:#f97316;border-color:#f9731644}
+  .etitle{font-weight:700;font-size:16px;line-height:1.3;margin-bottom:9px}
+  .emeta{display:flex;flex-direction:column;gap:4px;margin-bottom:9px}
+  .mrow{display:flex;align-items:flex-start;gap:6px;font-size:12px}
+  .mico{font-size:13px;flex-shrink:0;margin-top:1px}
+  .mdate{color:var(--text);font-weight:500} .mtime{color:var(--time);font-weight:600} .mvenue{color:var(--muted)}
+  .edesc{color:#9090a8;font-size:12px;line-height:1.6;margin-bottom:9px}
+  .stoggle{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:0;font-family:'Manrope',sans-serif;display:flex;align-items:center;gap:4px}
+  .slist{display:none;margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+  .slist.open{display:block}
+  .sitem{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);gap:12px}
+  .sitem:last-child{border-bottom:none}
+  .sname{font-size:12px;font-weight:500} .sdate{font-size:11px;color:var(--muted);white-space:nowrap}
+
+  /* SKELETON */
+  .sk{background:rgba(255,255,255,.05);border-radius:6px;animation:shim 1.4s infinite}
+  .sk-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+  .sk-b{width:88px;height:22px;border-radius:100px;display:inline-block}
+  .sk-t{height:18px;margin:10px 0 8px;width:70%}
+  .sk-l{height:13px;margin:5px 0}
+  .sk-l.w60{width:60%} .sk-l.w45{width:45%} .sk-l.w80{width:80%}
+  @keyframes shim{0%,100%{opacity:.4}50%{opacity:.85}}
+
+  /* ERROR */
+  .err-box{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.22);border-radius:13px;padding:20px;text-align:center;margin:16px 0}
+  .err-box h3{color:#ef4444;margin-bottom:7px;font-size:15px}
+  .err-box p{color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:13px}
+  .empty{color:var(--muted);text-align:center;padding:40px 0;font-size:13px}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;border:1px solid rgba(255,255,255,0.1);color:var(--text);padding:10px 18px;border-radius:10px;font-size:12px;z-index:999;max-width:88vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-label">Главные спортивные события</div>
+  <div class="hero-title">Спорткалендарь</div>
+  <span class="hero-year">2026</span>
+  <p class="hero-sub">Футбол · Хоккей · Баскетбол · MMA · Формула 1 · Теннис · МСК</p>
+</div>
+
+<!-- SETUP: ввод URL скрипта (первый запуск) -->
+<div class="setup" id="setup">
+  <h3>⚙️ Настройка источника данных</h3>
+  <p>
+    Вставь URL твоего <b>Google Apps Script Web App</b>.<br>
+    Как получить:<br>
+    1. Открой <a href="https://script.google.com" target="_blank">script.google.com</a> → создай новый проект<br>
+    2. Вставь код из файла <code>Code.gs</code><br>
+    3. Нажми <b>Развернуть → Новое развёртывание → Веб-приложение</b><br>
+    4. Доступ: <b>Все</b> → скопируй URL и вставь сюда
+  </p>
+  <div class="url-row">
+    <input class="url-input" id="script-url" type="url"
+      placeholder="https://script.google.com/macros/s/…/exec"
+      autocomplete="off" spellcheck="false">
+    <button class="btn" onclick="saveUrl()">Сохранить</button>
+  </div>
+  <p style="font-size:11px;color:var(--muted)">URL сохраняется локально. Данные берутся напрямую из открытых спортивных API через скрипт.</p>
+</div>
+
+<!-- STATUS -->
+<div class="status-bar hidden" id="status-bar">
+  <div class="s-left">
+    <div class="sdot" id="sdot"></div>
+    <span id="stxt">Загрузка…</span>
+  </div>
+  <div style="display:flex;gap:7px">
+    <button class="btn btn-sm btn-ghost" onclick="toggleSetup()" title="Настройки">⚙️</button>
+    <button class="btn btn-sm" id="refresh-btn" onclick="loadEvents()">↺</button>
+  </div>
+</div>
+<div class="prog"><div class="prog-bar" id="prog"></div></div>
+
+<!-- FILTERS -->
+<div class="filters hidden" id="filters">
+  <div class="frow" id="sport-f">
+    <button class="fbtn active" data-sport="all">Все виды</button>
+    <button class="fbtn" data-sport="football">⚽ Футбол</button>
+    <button class="fbtn" data-sport="hockey">🏒 Хоккей</button>
+    <button class="fbtn" data-sport="basket">🏀 Баскетбол</button>
+    <button class="fbtn" data-sport="mma">🥊 MMA/UFC</button>
+    <button class="fbtn" data-sport="f1">🏎 F1</button>
+    <button class="fbtn" data-sport="tennis">🎾 Теннис</button>
+  </div>
+  <div class="frow" id="month-f">
+    <button class="fbtn mth active" data-month="all">Все</button>
+    <button class="fbtn mth" data-month="1">Янв</button>
+    <button class="fbtn mth" data-month="2">Фев</button>
+    <button class="fbtn mth" data-month="3">Мар</button>
+    <button class="fbtn mth" data-month="4">Апр</button>
+    <button class="fbtn mth" data-month="5">Май</button>
+    <button class="fbtn mth" data-month="6">Июн</button>
+    <button class="fbtn mth" data-month="7">Июл</button>
+    <button class="fbtn mth" data-month="8">Авг</button>
+    <button class="fbtn mth" data-month="9">Сен</button>
+    <button class="fbtn mth" data-month="10">Окт</button>
+    <button class="fbtn mth" data-month="11">Ноя</button>
+    <button class="fbtn mth" data-month="12">Дек</button>
+  </div>
+</div>
+
+<div class="content" id="content">
+  <p class="empty">Настройте источник данных выше ↑</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const MONTHS = ['','Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+let allEvents = [], activeSport = 'all', activeMonth = 'all';
+
+// Telegram init
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+// ── Storage ───────────────────────────────────────────
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set: (k,v) => { try { localStorage.setItem(k, v); } catch(e){} }
+};
+
+// ── URL скрипта ───────────────────────────────────────
+function getScriptUrl() { return store.get('sc_script_url') || ''; }
+
+function saveUrl() {
+  const val = document.getElementById('script-url').value.trim();
+  if (!val.includes('script.google.com') && !val.startsWith('http')) {
+    toast('Вставьте корректный URL Google Apps Script'); return;
+  }
+  store.set('sc_script_url', val);
+  showApp();
+  loadEvents();
+}
+
+function toggleSetup() {
+  const s = document.getElementById('setup');
+  s.classList.toggle('hidden');
+}
+
+function showApp() {
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('status-bar').classList.remove('hidden');
+  document.getElementById('filters').classList.remove('hidden');
+}
+
+// ── Status / Progress ─────────────────────────────────
+function setStatus(state, text) {
+  document.getElementById('sdot').className = 'sdot ' + state;
+  document.getElementById('stxt').textContent = text;
+}
+function setProgress(on) {
+  document.getElementById('prog').className = 'prog-bar' + (on ? ' run' : '');
+}
+
+// ── Toast ─────────────────────────────────────────────
+function toast(msg, dur) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur || 3500);
+}
+
+// ── Skeleton ──────────────────────────────────────────
+function showSkeleton() {
+  const c = `<div class="sk-card">
+    <div style="display:flex;gap:8px"><div class="sk sk-b"></div><div class="sk sk-b" style="width:62px"></div></div>
+    <div class="sk sk-t"></div>
+    <div class="sk sk-l w60"></div><div class="sk sk-l w45"></div>
+    <div class="sk sk-l w80" style="margin-top:6px"></div>
+  </div>`;
+  document.getElementById('content').innerHTML = c.repeat(6);
+}
+
+// ── Fetch from Apps Script ────────────────────────────
+async function loadEvents() {
+  const url = getScriptUrl();
+  if (!url) { toggleSetup(); return; }
+
+  document.getElementById('refresh-btn').disabled = true;
+  setStatus('loading', 'Загрузка событий…');
+  setProgress(true);
+  showSkeleton();
+
+  try {
+    // Apps Script всегда отдаёт JSON с CORS-заголовком — редиректы нужно следовать
+    const res = await fetch(url + '?source=all&t=' + Date.now(), {
+      method: 'GET',
+      redirect: 'follow'
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+    if (!data.events || data.events.length === 0) throw new Error('Нет данных от скрипта');
+
+    allEvents = data.events;
+    store.set('sc_events', JSON.stringify(allEvents));
+    store.set('sc_ts', Date.now().toString());
+
+    const t = new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+    setStatus('ok', `Обновлено в ${t} · ${allEvents.length} событий`);
+    render();
+
+  } catch(err) {
+    console.error(err);
+    const cached = tryCache();
+    if (cached) {
+      allEvents = cached.events;
+      setStatus('error', `Ошибка · кэш ${cached.ago} мин назад`);
+      toast(err.message);
+      render();
+    } else {
+      setStatus('error', 'Ошибка загрузки');
+      document.getElementById('content').innerHTML = `
+        <div class="err-box">
+          <h3>Не удалось загрузить</h3>
+          <p>${err.message}<br><br>Проверь URL скрипта или переопубликуй Apps Script.</p>
+          <button class="btn" onclick="loadEvents()">↺ Повторить</button>
+          &nbsp;
+          <button class="btn btn-ghost" onclick="toggleSetup()">⚙️ Настройки</button>
+        </div>`;
+    }
+  } finally {
+    setProgress(false);
+    document.getElementById('refresh-btn').disabled = false;
+  }
+}
+
+function tryCache() {
+  try {
+    const raw = store.get('sc_events');
+    const ts = parseInt(store.get('sc_ts') || '0');
+    if (!raw) return null;
+    return { events: JSON.parse(raw), ago: Math.round((Date.now()-ts)/60000) };
+  } catch(e){ return null; }
+}
+
+// ── Render ────────────────────────────────────────────
+function render() {
+  const filtered = allEvents.filter(e =>
+    (activeSport==='all' || e.sport===activeSport) &&
+    (activeMonth==='all' || e.month===parseInt(activeMonth))
+  );
+  const byMonth = {};
+  filtered.forEach(e => (byMonth[e.month] = byMonth[e.month]||[]).push(e));
+  const months = Object.keys(byMonth).map(Number).sort((a,b)=>a-b);
+
+  if (!months.length) {
+    document.getElementById('content').innerHTML = '<p class="empty">Нет событий по фильтрам</p>';
+    return;
+  }
+
+  document.getElementById('content').innerHTML = months.map(m => {
+    const evs = byMonth[m], cnt = evs.length;
+    const word = cnt===1?'событие':cnt<5?'события':'событий';
+    return `<div class="m-section">
+      <div class="m-hdr">
+        <span class="m-num">${String(m).padStart(2,'0')}</span>
+        <span class="m-name">${MONTHS[m]}</span>
+        <span class="m-line"></span>
+        <span class="m-cnt">${cnt} ${word}</span>
+      </div>
+      ${evs.map(renderCard).join('')}
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.stoggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const list = document.getElementById('sl-'+btn.dataset.id);
+      if (!list) return;
+      const open = list.classList.toggle('open');
+      btn.textContent = (open?'▲ скрыть':'▼ раскрыть') + ' расписание';
+    });
+  });
+}
+
+function renderCard(e) {
+  const hs = e.schedule?.length > 0;
+  return `<div class="card">
+    <div class="card-top">
+      <span class="sbadge ${e.sportClass||''}">${e.sportLabel||''}</span>
+      <span class="tbadge ${e.typeClass||''}">${e.typeLabel||''}</span>
+    </div>
+    <div class="etitle">${e.title||''}</div>
+    <div class="emeta">
+      <div class="mrow"><span class="mico">📅</span><span class="mdate">${e.date||''}</span></div>
+      ${e.time?`<div class="mrow"><span class="mico">🕐</span><span class="mtime">${e.time}</span></div>`:''}
+      ${e.venue&&e.venue!=='—'?`<div class="mrow"><span class="mico">📍</span><span class="mvenue">${e.venue}</span></div>`:''}
+    </div>
+    ${e.desc?`<div class="edesc">${e.desc}</div>`:''}
+    ${hs?`<button class="stoggle" data-id="${e.id}">▼ раскрыть расписание</button>
+    <div class="slist" id="sl-${e.id}">
+      ${e.schedule.map(s=>`<div class="sitem"><span class="sname">${s.name}</span><span class="sdate">${s.date}</span></div>`).join('')}
+    </div>`:''}
+  </div>`;
+}
+
+// ── Filters ───────────────────────────────────────────
+document.getElementById('sport-f').addEventListener('click', e => {
+  const b = e.target.closest('[data-sport]'); if(!b) return;
+  activeSport = b.dataset.sport;
+  document.querySelectorAll('[data-sport]').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); render();
+});
+document.getElementById('month-f').addEventListener('click', e => {
+  const b = e.target.closest('[data-month]'); if(!b) return;
+  activeMonth = b.dataset.month;
+  document.querySelectorAll('[data-month]').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); render();
+});
+
+// ── Init ──────────────────────────────────────────────
+(function init() {
+  const url = getScriptUrl();
+  if (url) {
+    document.getElementById('script-url').value = url;
+    showApp();
+    const cached = tryCache();
+    // Кэш < 4 часов → показываем сразу, фоном не обновляем
+    if (cached && cached.ago < 240) {
+      allEvents = cached.events;
+      setStatus('ok', `Кэш · ${cached.ago} мин · ${allEvents.length} событий`);
+      render();
+    } else {
+      loadEvents();
+    }
+  }
+})();
+</script>
+</body>
+</html>
